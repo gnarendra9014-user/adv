@@ -216,6 +216,10 @@ public:
             dstParent = static_pointer_cast<DirectoryNode>(existingDst);
             dstName = srcName;
         } else {
+            if (dstPath.size() > 1 && dstPath.back() == '/') {
+                cout << "[move] Destination directory not found: '" << dstPath << "'.\n";
+                return false;
+            }
             dstParent = resolveParentDirectory(dstPath, dstName, /*createMissing=*/false);
             if (!dstParent || dstName.empty()) {
                 cout << "[move] Invalid destination path: '" << dstPath << "'.\n";
@@ -337,17 +341,9 @@ private:
         if (parts.empty()) {
             return root_;
         }
-        shared_ptr<FileSystemNode> curr = root_;
-        for (const string& segment : parts) {
-            if (!curr->isDirectory()) {
-                return nullptr;
-            }
-            curr = static_pointer_cast<DirectoryNode>(curr)->getChild(segment);
-            if (!curr) {
-                return nullptr;
-            }
-        }
-        return curr;
+        vector<string> parentParts(parts.begin(), parts.end() - 1);
+        auto parent = traverseDirectories(parentParts, /*createMissing=*/false);
+        return parent ? parent->getChild(parts.back()) : nullptr;
     }
 
     shared_ptr<FileSystemNode> resolveNode(const string& path) const {
