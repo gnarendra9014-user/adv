@@ -112,6 +112,24 @@ public:
              << ". New stock: " << it->second.quantity << ".\n";
     }
 
+    void updateItemPrice(const string& slotCode, double newPrice) {
+        if (newPrice <= 0) {
+            cout << "Price must be positive.\n";
+            return;
+        }
+
+        auto it = inventory_.find(slotCode);
+        if (it == inventory_.end()) {
+            cout << "Cannot update price. Slot code " << slotCode << " does not exist.\n";
+            return;
+        }
+
+        double oldPrice = it->second.item.price;
+        it->second.item.price = newPrice;
+        cout << "Updated price of [" << slotCode << "] (" << it->second.item.name
+             << ") from $" << oldPrice << " to $" << newPrice << ".\n";
+    }
+
     bool hasItem(const string& slotCode) const {
         return inventory_.find(slotCode) != inventory_.end();
     }
@@ -312,6 +330,16 @@ int main() {
     vm.restockItem("B2", 5);
     vm.insertMoney(2.00);
     vm.selectItem("B2");
+
+    vm.displayInventory();
+
+    // Scenario 5: Update item price and purchase at new price
+    cout << "\n--- Test 5: Update item price and purchase ---\n";
+    vm.updateItemPrice("A1", 1.75);        // Coke: $1.50 -> $1.75
+    vm.updateItemPrice("Z9", 3.00);        // Invalid slot
+    vm.updateItemPrice("A2", -1.00);       // Invalid price
+    vm.insertMoney(2.00);
+    vm.selectItem("A1");                   // Should dispense Coke, change = $0.25
 
     vm.displayInventory();
 
