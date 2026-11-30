@@ -134,6 +134,22 @@ public:
         return inventory_.find(slotCode) != inventory_.end();
     }
 
+    // Retrieves and prints detailed info for a specific slot.
+    void getItemInfo(const string& slotCode) const {
+        auto it = inventory_.find(slotCode);
+        if (it == inventory_.end()) {
+            cout << "Item slot " << slotCode << " does not exist.\n";
+            return;
+        }
+        const ItemSlot& slot = it->second;
+        cout << "Item [" << slotCode << "]: " << slot.item.name
+             << " - $" << slot.item.price << " ("
+             << (slot.quantity > 0 ? to_string(slot.quantity) + " left" : "OUT OF STOCK")
+             << ")\n";
+    }
+
+
+
     ItemSlot& getItemSlot(const string& slotCode) {
         return inventory_[slotCode];
     }
