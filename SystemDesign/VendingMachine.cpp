@@ -148,7 +148,23 @@ public:
              << ")\n";
     }
 
+    // Removes an item slot from the inventory.
+    bool removeItem(const string& slotCode) {
+        if (!selectedSlot_.empty() && selectedSlot_ == slotCode) {
+            cout << "Cannot remove slot [" << slotCode << "] while a transaction is in progress.\n";
+            return false;
+        }
 
+        auto it = inventory_.find(slotCode);
+        if (it == inventory_.end()) {
+            cout << "Cannot remove. Slot code " << slotCode << " does not exist.\n";
+            return false;
+        }
+
+        cout << "Removed slot [" << slotCode << "] (" << it->second.item.name << ") from inventory.\n";
+        inventory_.erase(it);
+        return true;
+    }
 
     ItemSlot& getItemSlot(const string& slotCode) {
         return inventory_[slotCode];
@@ -356,6 +372,14 @@ int main() {
     vm.updateItemPrice("A2", -1.00);       // Invalid price
     vm.insertMoney(2.00);
     vm.selectItem("A1");                   // Should dispense Coke, change = $0.25
+
+    vm.displayInventory();
+
+    // Scenario 6: Remove an item slot and verify lookup fails
+    cout << "\n--- Test 6: Remove item slot ---\n";
+    vm.removeItem("B1");                   // Remove out-of-stock Chips slot
+    vm.removeItem("Z9");                   // Invalid slot
+    vm.getItemInfo("B1");                  // Verify slot no longer exists
 
     vm.displayInventory();
 
