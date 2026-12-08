@@ -6,6 +6,15 @@ private:
   int slotNumber;
   time_t entryTime;
 
+  bool getElapsedSeconds(time_t exitTime, double& elapsedSeconds) const {
+    elapsedSeconds = difftime(exitTime, entryTime);
+    if (elapsedSeconds < 0.0) {
+      cout << "Exit time cannot be earlier than entry time.\n";
+      return false;
+    }
+    return true;
+  }
+
 public:
   Ticket(string id, string vehicle, int floor, int slot) {
     ticketId = id;
@@ -19,15 +28,29 @@ public:
 
   time_t getEntryTime() { return entryTime; }
 
+  string getParkingDuration(time_t exitTime = time(nullptr)) const {
+    double elapsedSeconds = 0.0;
+    if (!getElapsedSeconds(exitTime, elapsedSeconds)) {
+      return "";
+    }
+
+    long long totalSeconds = static_cast<long long>(elapsedSeconds);
+    long long hours = totalSeconds / 3600;
+    long long minutes = (totalSeconds % 3600) / 60;
+    long long seconds = totalSeconds % 60;
+
+    return to_string(hours) + "h " + to_string(minutes) + "m " +
+           to_string(seconds) + "s";
+  }
+
   double calculateFee(double hourlyRate, time_t exitTime = time(nullptr)) const {
     if (hourlyRate < 0.0) {
       cout << "Hourly rate cannot be negative.\n";
       return 0.0;
     }
 
-    double elapsedSeconds = difftime(exitTime, entryTime);
-    if (elapsedSeconds < 0.0) {
-      cout << "Exit time cannot be earlier than entry time.\n";
+    double elapsedSeconds = 0.0;
+    if (!getElapsedSeconds(exitTime, elapsedSeconds)) {
       return 0.0;
     }
 
