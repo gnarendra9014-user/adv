@@ -15,6 +15,14 @@ private:
     return true;
   }
 
+  void printTicketDetails() const {
+    cout << "Ticket ID: " << ticketId << endl;
+    cout << "Vehicle: " << vehicleNumber << endl;
+    cout << "Floor: " << floorNumber << endl;
+    cout << "Slot: " << slotNumber << endl;
+    cout << "Entry Time: " << ctime(&entryTime);
+  }
+
 public:
   Ticket(string id, string vehicle, int floor, int slot) {
     ticketId = id;
@@ -68,10 +76,25 @@ public:
 
   void displayTicket() {
     cout << "\n--- Parking Ticket ---\n";
-    cout << "Ticket ID: " << ticketId << endl;
-    cout << "Vehicle: " << vehicleNumber << endl;
-    cout << "Floor: " << floorNumber << endl;
-    cout << "Slot: " << slotNumber << endl;
-    cout << "Entry Time: " << ctime(&entryTime);
+    printTicketDetails();
+  }
+
+  bool printExitReceipt(double hourlyRate, time_t exitTime = time(nullptr)) const {
+    if (hourlyRate < 0.0) {
+      cout << "Hourly rate cannot be negative.\n";
+      return false;
+    }
+
+    double elapsedSeconds = 0.0;
+    if (!getElapsedSeconds(exitTime, elapsedSeconds)) {
+      return false;
+    }
+
+    cout << "\n--- Parking Exit Receipt ---\n";
+    printTicketDetails();
+    cout << "Exit Time: " << ctime(&exitTime);
+    cout << "Duration: " << getParkingDuration(exitTime) << endl;
+    cout << "Total Fee: " << calculateFee(hourlyRate, exitTime) << endl;
+    return true;
   }
 };
