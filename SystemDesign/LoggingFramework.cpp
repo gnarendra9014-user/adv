@@ -16,6 +16,7 @@
  *   6. Thread-safe Singleton Logger access via mutex synchronization.
  */
 
+#include <algorithm>
 #include <ctime>
 #include <functional>
 #include <iomanip>
@@ -278,6 +279,18 @@ public:
         appenders_.push_back(move(appender));
     }
 
+    bool removeAppender(const shared_ptr<LogAppender>& appender) {
+        if (!appender) {
+            return false;
+        }
+        lock_guard<mutex> lock(mutex_);
+        const size_t before = appenders_.size();
+        appenders_.erase(
+            remove(appenders_.begin(), appenders_.end(), appender),
+            appenders_.end());
+        return appenders_.size() < before;
+    }
+
     void clearAppenders() {
         lock_guard<mutex> lock(mutex_);
         appenders_.clear();
@@ -414,6 +427,18 @@ int main() {
     cout << "\n--- Test 4: Runtime Formatter Swap to JSON on Console ---\n";
     consoleSink->setFormatter(make_shared<JsonFormatter>());
     logger.info("Metrics", "Heartbeat OK");
+
+    // 5. Removing an individual appender
+    cout << "\n--- Test 5: Remove Individual Appender ---\n";
+    cout << "Removed auditJsonSink: "
+         << (logger.removeAppender(auditJsonSink) ? "true" : "false") << "\n";
+    cout << "Removed auditJsonSink again: "
+         << (logger.removeAppender(auditJsonSink) ? "true" : "false") << "\n";
+    cout << "Removed nullptr: "
+         << (logger.removeAppender(nullptr) ? "true" : "false") << "\n";
+    logger.error("AuthService", "Post-removal error should not hit audit sink");
+    cout << "Audit JSON Sink entry count after post-removal error: "
+         << auditJsonSink->getEntries().size() << " (expected 2)\n";
 
     // Verify Singleton identity
     cout << "\nSingleton check (&Logger::getInstance() == &logger): "
