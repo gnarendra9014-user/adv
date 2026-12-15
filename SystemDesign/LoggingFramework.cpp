@@ -25,6 +25,7 @@
 #include <mutex>
 #include <sstream>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 using namespace std;
@@ -271,6 +272,14 @@ public:
         return minLevel_;
     }
 
+    void setComponentLevel(const string& component, LogLevel level) {
+        if (component.empty()) {
+            return;
+        }
+        lock_guard<mutex> lock(mutex_);
+        componentLevels_[component] = level;
+    }
+
     void addAppender(shared_ptr<LogAppender> appender) {
         if (!appender) {
             return;
@@ -307,7 +316,12 @@ public:
         shared_ptr<LogHandler> chainSnapshot;
         {
             lock_guard<mutex> lock(mutex_);
-            if (static_cast<int>(level) < static_cast<int>(minLevel_)) {
+            LogLevel effectiveMinLevel = minLevel_;
+            auto it = componentLevels_.find(component);
+            if (it != componentLevels_.end()) {
+                effectiveMinLevel = it->second;
+            }
+            if (static_cast<int>(level) < static_cast<int>(effectiveMinLevel)) {
                 return;
             }
             if (appenders_.empty() || !chainHead_) {
@@ -376,6 +390,7 @@ private:
 
     mutable mutex mutex_;
     LogLevel minLevel_;
+    unordered_map<string, LogLevel> componentLevels_;
     vector<shared_ptr<LogAppender>> appenders_;
     shared_ptr<LogHandler> chainHead_;
     function<void(const LogMessage&)> fatalAlertCallback_;
@@ -439,6 +454,16 @@ int main() {
     logger.error("AuthService", "Post-removal error should not hit audit sink");
     cout << "Audit JSON Sink entry count after post-removal error: "
          << auditJsonSink->getEntries().size() << " (expected 2)\n";
+
+    // 6. Per-component log level override
+    cout << "\n--- Test 6: Per-Component Log Level Override ---\n";
+    logger.setMinLevel(LogLevel::WARN);
+    logger.setComponentLevel("Database", LogLevel::DEBUG);
+    logger.setComponentLevel("RateLimiter", LogLevel::ERROR);
+    logger.info("AuthService", "Suppressed by global WARN");
+    logger.debug("Database", "Allowed by Database=DEBUG override");
+    logger.warn("RateLimiter", "Suppressed by RateLimiter=ERROR override");
+    logger.error("RateLimiter", "Allowed by RateLimiter=ERROR override");
 
     // Verify Singleton identity
     cout << "\nSingleton check (&Logger::getInstance() == &logger): "
