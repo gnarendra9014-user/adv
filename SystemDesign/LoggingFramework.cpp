@@ -280,6 +280,14 @@ public:
         componentLevels_[component] = level;
     }
 
+    bool clearComponentLevel(const string& component) {
+        if (component.empty()) {
+            return false;
+        }
+        lock_guard<mutex> lock(mutex_);
+        return componentLevels_.erase(component) > 0;
+    }
+
     void addAppender(shared_ptr<LogAppender> appender) {
         if (!appender) {
             return;
@@ -464,6 +472,17 @@ int main() {
     logger.debug("Database", "Allowed by Database=DEBUG override");
     logger.warn("RateLimiter", "Suppressed by RateLimiter=ERROR override");
     logger.error("RateLimiter", "Allowed by RateLimiter=ERROR override");
+
+    // 7. Clearing a per-component log level override
+    cout << "\n--- Test 7: Clear Per-Component Log Level Override ---\n";
+    cout << "Cleared Database override: "
+         << (logger.clearComponentLevel("Database") ? "true" : "false") << "\n";
+    cout << "Cleared Database override again: "
+         << (logger.clearComponentLevel("Database") ? "true" : "false") << "\n";
+    cout << "Cleared empty component: "
+         << (logger.clearComponentLevel("") ? "true" : "false") << "\n";
+    logger.debug("Database", "Suppressed again by global WARN");
+    logger.warn("Database", "Allowed by global WARN after clearing override");
 
     // Verify Singleton identity
     cout << "\nSingleton check (&Logger::getInstance() == &logger): "
