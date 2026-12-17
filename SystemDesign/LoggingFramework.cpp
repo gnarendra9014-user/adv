@@ -17,6 +17,7 @@
  */
 
 #include <algorithm>
+#include <array>
 #include <ctime>
 #include <functional>
 #include <iomanip>
@@ -335,6 +336,10 @@ public:
             if (appenders_.empty() || !chainHead_) {
                 return;
             }
+            const size_t levelIndex = static_cast<size_t>(level);
+            if (levelIndex < logCounts_.size()) {
+                logCounts_[levelIndex]++;
+            }
             appendersSnapshot = appenders_;
             chainSnapshot = chainHead_;
         }
@@ -361,6 +366,24 @@ public:
 
     void fatal(const string& component, const string& message) {
         log(LogLevel::FATAL, component, message);
+    }
+
+    void printStats() const {
+        array<size_t, 5> countsSnapshot{};
+        {
+            lock_guard<mutex> lock(mutex_);
+            countsSnapshot = logCounts_;
+        }
+
+        size_t total = 0;
+        cout << "\n--- Logger Stats (Dispatched Messages) ---\n";
+        for (size_t i = 0; i < countsSnapshot.size(); ++i) {
+            LogLevel lvl = static_cast<LogLevel>(i);
+            cout << "  " << logLevelToString(lvl) << ": " << countsSnapshot[i] << "\n";
+            total += countsSnapshot[i];
+        }
+        cout << "  TOTAL: " << total << "\n";
+        cout << "------------------------------------------\n";
     }
 
 private:
@@ -399,6 +422,7 @@ private:
     mutable mutex mutex_;
     LogLevel minLevel_;
     unordered_map<string, LogLevel> componentLevels_;
+    array<size_t, 5> logCounts_{};
     vector<shared_ptr<LogAppender>> appenders_;
     shared_ptr<LogHandler> chainHead_;
     function<void(const LogMessage&)> fatalAlertCallback_;
@@ -483,6 +507,9 @@ int main() {
          << (logger.clearComponentLevel("") ? "true" : "false") << "\n";
     logger.debug("Database", "Suppressed again by global WARN");
     logger.warn("Database", "Allowed by global WARN after clearing override");
+
+    // 8. Dispatched log statistics per severity
+    logger.printStats();
 
     // Verify Singleton identity
     cout << "\nSingleton check (&Logger::getInstance() == &logger): "
