@@ -386,6 +386,11 @@ public:
         cout << "------------------------------------------\n";
     }
 
+    void resetStats() {
+        lock_guard<mutex> lock(mutex_);
+        logCounts_.fill(0);
+    }
+
 private:
     Logger() : minLevel_(LogLevel::INFO) {
         rebuildChain();
@@ -509,6 +514,11 @@ int main() {
     logger.warn("Database", "Allowed by global WARN after clearing override");
 
     // 8. Dispatched log statistics per severity
+    logger.printStats();
+
+    // 9. Resetting statistics counters
+    cout << "\n--- Test 9: Reset Logger Stats ---\n";
+    logger.resetStats();
     logger.printStats();
 
     // Verify Singleton identity
